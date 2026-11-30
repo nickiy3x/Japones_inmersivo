@@ -69,20 +69,19 @@ function back(){ const r=HIST.pop(); if(r) go(r.name,r,false); else go(G.registe
    ========================================================= */
 const SCREENS={};
 
-const moshiLogo=()=>`<span class="moshi-logo"><img src="${assetUrl('RECURSOS/4.%20iconos/moshi-logo.png')}" alt="Moshi"></span>`;
-
 SCREENS.splash=()=>{
   mount(`<div class="scroll">
     <div class="splash-art"><img src="${IMG.inicio}" alt="Ilustración de Japón al atardecer"></div>
-    <div class="pad splash-intro">
-      <h1 class="moshi-brand-hero">${moshiLogo()}</h1>
+    <div class="pad" style="margin-top:-28px;position:relative">
+      <button class="play-pill" data-act="say" data-m="ようこそ！">${I('sound',{s:18})} Escuchar</button>
+      <div class="hello mt3">ようこそ！</div>
       <div class="t-h2 mt2">Practica japonés en contexto</div>
       <p class="muted t-body mt2">Conversa con personajes en escenas cotidianas de Japón. Habla o escribe: te acompañamos con pistas y correcciones.</p>
-      <button class="play-pill mt3" data-act="say" data-m="ようこそ！" aria-label="Escuchar la bienvenida">${I('sound',{s:18})}<span class="jp" lang="ja">ようこそ！</span></button>
     </div></div>
     <div class="sticky-cta btn-stack">
       <button class="btn btn-primary" data-act="go" data-to="login">Empezar</button>
       <button class="btn btn-secondary" data-act="haveAccount">Ya tengo cuenta</button>
+      <button class="t-sm faint" style="margin-top:4px" data-act="go" data-to="guide">Ver guía de diseño UI</button>
     </div>`);
 };
 
@@ -99,7 +98,7 @@ SCREENS.login=()=>{
   </div>`);
 };
 
-function onbShell(step,title,body,cta){
+function onbShell(step,title,body,cta,ctaDis){
   return `${hdr()}<div class="pad"><div class="steps">${[1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><div class="t-cap mt4">Paso ${step} de 3</div><div class="t-h1 mt1">${title}</div></div>
   <div class="scroll pad" style="padding-top:20px">${body}</div><div class="sticky-cta btn-stack">${cta}</div>`;
 }
@@ -134,8 +133,7 @@ const TABS=[['lessons','cap','Lecciones'],['practice','chat','Práctica'],['dict
 SCREENS.home=(p)=>{
   const tab=p.tab||'practice';
   const body={lessons:tabLessons,practice:tabPractice,dict:tabDict,profile:tabProfile}[tab]();
-  mount(`<div class="moshi-header">${moshiLogo()}</div>
-   <div class="scroll">${body}</div>
+  mount(`<div class="scroll">${body}</div>
    <button class="fab" data-act="talk">${I('mic',{s:20})} Hablar <span class="jp">話す</span></button>
    <nav class="tabbar">${TABS.map(t=>`<button class="${t[0]===tab?'act':''}" ${t[0]===tab?'aria-current="page"':''} data-act="tab" data-tab="${t[0]}">${I(t[1])}${t[2]}</button>`).join('')}</nav>`,'with-tabbar');
   if(tab==='dict') bindDict();
@@ -217,7 +215,7 @@ function tabProfile(){
 const KEY_VOCAB=['一人{ひとり}','メニュー','卵{たまご}','入{はい}って','お会計{かいけい}','おねがいします','すみません'];
 SCREENS.ficha=()=>{
   const u=G.user;
-  mount(`<div class="scroll" style="padding-bottom:16px"><div class="hero"><img src="${IMG.fachada}" alt="Fachada de Maruya Shokudō con cortinas noren"><div class="hdr" style="color:#fff"><button class="iconbtn" data-act="back" aria-label="Atrás" style="background:rgba(45,31,43,.35);backdrop-filter:blur(8px)">${I('back')}</button></div></div>
+  mount(`<div class="scroll" style="padding-bottom:16px"><div class="hero"><img src="${IMG.fachada}" alt="Fachada de Maruya Shokudō con cortinas noren"><div class="hdr" style="color:#fff"><button class="iconbtn" data-act="back" style="background:rgba(45,31,43,.35);backdrop-filter:blur(8px)">${I('back')}</button></div></div>
    <div class="pad" style="margin-top:-40px;position:relative;z-index:2">
     <div class="t-cap">まるや食堂 · Maruya Shokudō</div>
     <div class="t-display mt1">Tu primer pedido en Tokio</div>
@@ -232,7 +230,7 @@ SCREENS.ficha=()=>{
     <div class="seg"><button class="${u.mode==='voice'?'act':''}" data-act="setMode" data-m="voice" data-re="1">${I('mic',{s:18})} Voz</button><button class="${u.mode==='text'?'act':''}" data-act="setMode" data-m="text" data-re="1">${I('kb',{s:18})} Escribir</button></div>
     <button class="li mt3" data-act="layers"><span class="ico" style="background:var(--lav-50)"><span class="jp" style="font-weight:900">文</span></span><span class="grow"><b>Capas de lectura</b><br><span class="t-sm muted">Puedes cambiarlas durante la conversación</span></span>${I('chev')}</button>
    </div></div>
-   <div class="sticky-cta"><div class="row"><button class="btn btn-ghost" style="width:auto" data-act="go" data-to="flash" aria-label="Tarjetas de vocabulario">${I('book',{s:20})}</button><button class="btn btn-primary grow" data-act="startScenario">Entrar al restaurante</button></div></div>`);
+   <div class="sticky-cta"><div class="row"><button class="btn btn-ghost" style="width:auto" data-act="go" data-to="flash">${I('book',{s:20})}</button><button class="btn btn-primary grow" data-act="startScenario">Entrar al restaurante</button></div></div>`);
 };
 
 /* =========================================================
