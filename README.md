@@ -4,10 +4,10 @@ Prototipo web para practicar japonés. El escenario principal es **Tu primer ped
 
 ## Probar el chat escrito del restaurante
 
-Requiere Node.js 24. En la raíz del proyecto, crea un archivo privado `.env` con `DEEPGRAM_API_KEY=tu_clave`. Luego ejecuta:
+Requiere Node.js 24. El servidor lee `DEEPGRAM_API_KEY` del entorno o de un archivo privado `.env` en la raíz. Si ya tienes la clave en `REFERENCIAS_ CHAT DEEPGRAM/.env`, puede usar ese archivo. Para iniciar la app ejecuta:
 
 ```powershell
-node --env-file-if-exists=.env server/index.mjs
+npm start
 ```
 
 Abre `http://127.0.0.1:3000/`, entra al restaurante en modo **Escribir** y prueba `ひとりです`, `kitsune udon o kudasai` y `hai`. Para completar las misiones intermedias, pide antes la carta con `メニューをください` y pregunta `きつねうどんに何が入っていますか`. Si el servidor devuelve un error, el campo conserva el texto y puedes pulsar **Enviar** otra vez.
