@@ -77,30 +77,31 @@ SCREENS.splash=()=>{
     <div class="pad splash-intro">
       <h1 class="moshi-brand-hero">${moshiLogo()}</h1>
       <div class="t-h2 mt2">Practica japonés en contexto</div>
-      <p class="muted t-body mt2">Habla o escribe en escenas cotidianas de Japón, con pistas y correcciones.</p>
-      <button class="play-pill mt2" data-act="say" data-m="ようこそ！" aria-label="Escuchar la bienvenida">${I('sound',{s:18})}<span class="jp" lang="ja">ようこそ！</span></button>
+      <p class="muted t-body mt2">Conversa con personajes en escenas cotidianas de Japón. Habla o escribe: te acompañamos con pistas y correcciones.</p>
+      <button class="play-pill mt3" data-act="say" data-m="ようこそ！" aria-label="Escuchar la bienvenida">${I('sound',{s:18})}<span class="jp" lang="ja">ようこそ！</span></button>
     </div></div>
     <div class="sticky-cta btn-stack">
       <button class="btn btn-primary" data-act="go" data-to="login">Empezar</button>
       <button class="btn btn-secondary" data-act="haveAccount">Ya tengo cuenta</button>
-    </div>`,'welcome-screen');
+    </div>`);
 };
 
 SCREENS.login=()=>{
   mount(`${hdr()}<div class="scroll pad">
     <div class="t-h1 mt2">Entra a practicar</div>
     <p class="muted mt2">Crea una sesión de invitado para guardar tu progreso en este dispositivo.</p>
-    <div class="btn-stack mt4">
+    <div class="btn-stack mt6">
       <button class="btn btn-primary" data-act="guest">Entrar como invitado</button>
       <button class="btn btn-ghost" data-act="toast" data-t="El inicio de sesión con Google o correo llega en la fase 2.">Iniciar sesión <span class="tag">Fase 2</span></button>
     </div>
-    <img class="login-art mt4" src="${IMG.fachada}" alt="">
+    <p class="t-sm faint mt4">El acceso con cuenta (Google o correo) está previsto para la siguiente fase.</p>
+    <div style="display:flex;justify-content:center;margin-top:48px;opacity:.9"><img src="${IMG.fachada}" alt="" style="width:100%;border-radius:24px;box-shadow:var(--sh-2)"></div>
   </div>`);
 };
 
 function onbShell(step,title,body,cta){
-  return `${hdr()}<div class="pad"><div class="steps">${[1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><div class="t-cap mt2">Paso ${step} de 3</div><div class="t-h1 mt1">${title}</div></div>
-  <div class="scroll pad onb-content">${body}</div><div class="sticky-cta btn-stack">${cta}</div>`;
+  return `${hdr()}<div class="pad"><div class="steps">${[1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><div class="t-cap mt4">Paso ${step} de 3</div><div class="t-h1 mt1">${title}</div></div>
+  <div class="scroll pad" style="padding-top:20px">${body}</div><div class="sticky-cta btn-stack">${cta}</div>`;
 }
 SCREENS.onb1=()=>{
   mount(onbShell(1,'¿Cómo te llamas?',`<input class="field" id="nm" placeholder="Tu nombre" maxlength="24" value="${esc(G.user.name)}" autocomplete="given-name"><p class="t-sm faint mt3">Así te saludará Sofía, tu compañera de práctica.</p>`,
@@ -123,8 +124,9 @@ function layerToggles(){
 }
 SCREENS.onb3=()=>{
   mount(onbShell(3,'Configura tus ayudas',`${layerToggles()}
-   <button class="li mt3" data-act="testMic"><span class="ico" style="background:var(--lav-50)">${I('mic',{s:20})}</span><span class="grow"><b>Probar micrófono</b><br><span class="t-sm muted">También puedes practicar escribiendo.</span></span></button>`,
-  `<div class="row"><button class="btn btn-primary grow" data-act="finishOnb">Continuar</button><button class="btn btn-secondary onb-skip" data-act="finishOnb">Omitir</button></div>`));
+   <div class="card mt4 row"><span class="li ico" style="background:var(--lav-50);box-shadow:none;width:40px;height:40px;min-height:0;padding:0;justify-content:center">${I('mic')}</span><span class="grow t-sm"><b>Micrófono</b><br><span class="muted">Para hablar con el modo <i>mantener para hablar</i>. Si no das permiso, todo funciona escribiendo.</span></span></div>
+   <button class="btn btn-ghost mt3" data-act="testMic">${I('mic',{s:20})} Probar micrófono</button>`,
+  `<button class="btn btn-primary" data-act="finishOnb">Continuar</button><button class="btn btn-secondary" data-act="finishOnb">Omitir</button>`));
 };
 
 /* ---------- Home con pestañas ---------- */
@@ -167,9 +169,9 @@ function tabPractice(){
   </div>`;
 }
 function tabLessons(){
-  return `<div class="pad"><div class="row lessons-title"><div class="t-display grow">Lecciones</div><span class="chip coral">${I('globe',{s:16})} 日本語</span></div>
+  return `<div class="pad"><div class="row" style="padding-top:20px"><div class="t-display grow">Lecciones</div><span class="chip coral">${I('globe',{s:16})} 日本語</span></div>
    <div class="unit mt4"><span class="k">食</span><div class="t-cap" style="color:var(--ink-2)">Unidad 1 · Principiante</div><div class="t-h1 mt1">En el restaurante</div><p class="t-sm muted mt1" style="max-width:240px">Prepara el escenario «Tu primer pedido en Tokio».</p></div>
-   <div class="path mt4 list">
+   <div class="path mt6 list" style="gap:16px">
      ${[['01','Vocabulario','Platos, ingredientes y frases','flash',''],['02','Mini quiz','Repasa las palabras','quiz',''],['03','Juego de rol','Tu primer pedido en Tokio','ficha',''],['04','Kana básicos','Hiragana y katakana','', 'l']].map(x=>`<div style="position:relative"><span class="node ${x[4]}">${x[4]?I('lock',{s:18}):x[0]}</span><button class="li" ${x[3]?`data-act="go" data-to="${x[3]}"`:'data-act="toast" data-t="Kana y gramática llegan en la fase 2."'} style="${x[4]?'opacity:.55':''}"><span class="grow"><b>${x[1]}</b><br><span class="t-sm muted">${x[2]}</span></span>${I('chev')}</button></div>`).join('')}
    </div></div>`;
 }
@@ -215,20 +217,22 @@ function tabProfile(){
 const KEY_VOCAB=['一人{ひとり}','メニュー','卵{たまご}','入{はい}って','お会計{かいけい}','おねがいします','すみません'];
 SCREENS.ficha=()=>{
   const u=G.user;
-  mount(`<div class="scroll scenario-content"><div class="hero"><img src="${IMG.fachada}" alt="Fachada de Maruya Shokudō con cortinas noren"><div class="hdr" style="color:#fff"><button class="iconbtn" data-act="back" aria-label="Atrás" style="background:rgba(45,31,43,.35);backdrop-filter:blur(8px)">${I('back')}</button></div></div>
-   <div class="pad scenario-intro">
+  mount(`<div class="scroll" style="padding-bottom:16px"><div class="hero"><img src="${IMG.fachada}" alt="Fachada de Maruya Shokudō con cortinas noren"><div class="hdr" style="color:#fff"><button class="iconbtn" data-act="back" aria-label="Atrás" style="background:rgba(45,31,43,.35);backdrop-filter:blur(8px)">${I('back')}</button></div></div>
+   <div class="pad" style="margin-top:-40px;position:relative;z-index:2">
     <div class="t-cap">まるや食堂 · Maruya Shokudō</div>
     <div class="t-display mt1">Tu primer pedido en Tokio</div>
-    <div class="row scenario-meta mt2"><span class="chip lav">Principiante</span><span class="chip">${I('clock',{s:16})} 10 min</span><span class="chip">5 misiones</span></div>
-    <p class="muted mt2">Llegas a almorzar a un comedor de Tokio. Nakamura te atiende en japonés.</p>
+    <div class="row mt3" style="flex-wrap:wrap;gap:8px"><span class="chip lav">Principiante</span><span class="chip">${I('clock',{s:16})} 10 min</span><span class="chip">5 misiones + 3 bonus</span></div>
+    <p class="muted mt3">Es hora del almuerzo en un comedor familiar de barrio. Llegas solo/a, tienes hambre y no sabes qué pedir. Nakamura-san te atiende.</p>
     ${G.tip?`<div class="card peach mt3"><div class="t-cap" style="color:#8A5A12">Esta vez intenta</div><div class="mt1">${lineHTML(G.tip,{showEs:true})}</div></div>`:''}
-    <div class="t-h2 mt3">Modo de respuesta</div>
+    <div class="sec-ttl"><div class="t-h2">Lo que vas a lograr</div></div>
+    <div class="card" style="padding:4px 16px">${MISSIONS.map((m,i)=>`<div class="mis"><span class="n">${I(m.icon,{s:20})}</span><span class="grow"><b>${m.title}</b><br><span class="t-sm faint jp">${i+1} · ${m.k}</span></span></div>`).join('')}</div>
+    <div class="sec-ttl"><div class="t-h2">Vocabulario clave</div><span class="t-sm faint">Toca para escuchar</span></div>
+    <div class="ing-chips">${KEY_VOCAB.map(m=>`<button class="jp">${jaHTML(m)}</button>`).join('')}</div>
+    <div class="sec-ttl"><div class="t-h2">Modo de respuesta</div></div>
     <div class="seg"><button class="${u.mode==='voice'?'act':''}" data-act="setMode" data-m="voice" data-re="1">${I('mic',{s:18})} Voz</button><button class="${u.mode==='text'?'act':''}" data-act="setMode" data-m="text" data-re="1">${I('kb',{s:18})} Escribir</button></div>
-    <button class="li compact-row mt2" data-act="layers"><span class="grow"><b>Capas de lectura</b></span>${I('chev',{s:18})}</button>
-    <details class="screen-details mt2"><summary>Misiones <span class="t-sm faint">· 3 bonus</span></summary><div class="details-content">${MISSIONS.map((m,i)=>`<div class="mis"><span class="n">${I(m.icon,{s:20})}</span><span class="grow"><b>${m.title}</b><br><span class="t-sm faint jp">${i+1} · ${m.k}</span></span></div>`).join('')}</div></details>
-    <details class="screen-details mt2"><summary>Vocabulario clave</summary><div class="ing-chips details-content">${KEY_VOCAB.map(m=>`<button class="jp">${jaHTML(m)}</button>`).join('')}</div></details>
+    <button class="li mt3" data-act="layers"><span class="ico" style="background:var(--lav-50)"><span class="jp" style="font-weight:900">文</span></span><span class="grow"><b>Capas de lectura</b><br><span class="t-sm muted">Puedes cambiarlas durante la conversación</span></span>${I('chev')}</button>
    </div></div>
-   <div class="sticky-cta"><div class="row"><button class="btn btn-ghost" style="width:auto" data-act="go" data-to="flash" aria-label="Tarjetas de vocabulario">${I('book',{s:20})}</button><button class="btn btn-primary grow" data-act="startScenario">Entrar al restaurante</button></div></div>`,'scenario-screen');
+   <div class="sticky-cta"><div class="row"><button class="btn btn-ghost" style="width:auto" data-act="go" data-to="flash" aria-label="Tarjetas de vocabulario">${I('book',{s:20})}</button><button class="btn btn-primary grow" data-act="startScenario">Entrar al restaurante</button></div></div>`);
 };
 
 /* =========================================================
@@ -655,20 +659,20 @@ SCREENS.results=(p)=>{
     </div>`:''}
    </div>
    <div class="pad">
-    <div class="row mt2"><div class="stat"><b>${t}</b><span class="t-sm muted">tiempo</span></div><div class="stat"><b>${R.hints}</b><span class="t-sm muted">pistas</span></div><div class="stat"><b>${R.turns}</b><span class="t-sm muted">turnos</span></div></div>
-    <details class="screen-details mt3"><summary>Revisar misiones y aprendizajes</summary><div class="details-content">
+    <div class="card"><div class="t-h2">Misiones</div>
      ${MISSIONS.map(m=>{const d=R.done.includes(m.id);return `<div class="mrow"><span class="ck ${d?'ok':'no'}">${d?I('check',{s:16,w:3}):I(m.icon,{s:16})}</span><div class="grow"><b>${m.title}</b>${!d?`<div class="t-sm muted mt1">Frase que la habría completado:</div><div class="row"><div class="grow">${lineHTML(MISSION_PH[m.id],{showEs:true})}</div><button class="iconbtn" data-act="say" data-m="${encodeURIComponent(MISSION_PH[m.id].m)}">${I('play',{s:18})}</button></div>`:''}</div></div>`;}).join('')}
      ${BONUS.map(b=>R.bonus.includes(b.id)?`<div class="mrow"><span class="ck ok" style="background:var(--peach-50);color:#B57914">${I.fill('star',{s:14})}</span><div class="grow"><b>Bonus:</b> ${b.title}</div></div>`:'').join('')}
+    </div>
     ${R.expr.length?`<div class="sec-ttl"><div class="t-h2">Expresiones aprendidas</div></div><div class="list">${R.expr.map(wordRow).join('')}</div>`:''}
     ${R.corr.length?`<div class="sec-ttl"><div class="t-h2">Para mejorar</div></div><div class="list">${R.corr.slice(0,3).map(c=>`<div class="card"><div class="t-sm faint">Dijiste: <span class="jp">${esc(c.said)}</span></div><div class="mt1">${lineHTML(c,{showEs:true})}</div><p class="t-sm muted" style="margin:6px 0 0">${esc(c.exp)}</p></div>`).join('')}</div>`:''}
     <div class="card peach mt4"><div class="t-cap" style="color:#8A5A12">Nota cultural</div><p class="mt1" style="margin-bottom:0">${note}</p></div>
-    </div></details>
-    <div class="btn-stack mt3 results-actions">
+    <div class="row mt4"><div class="stat"><b>${t}</b><span class="t-sm muted">tiempo</span></div><div class="stat"><b>${R.hints}</b><span class="t-sm muted">pistas</span></div><div class="stat"><b>${R.turns}</b><span class="t-sm muted">turnos</span></div></div>
+    <div class="btn-stack mt6" style="padding-bottom:32px">
      ${ok?`<button class="btn btn-primary" data-act="saveAll">${I('bookmark',{s:20})} Guardar palabras</button><button class="btn btn-secondary" data-act="startScenario">Repetir escenario</button>`
          :`<button class="btn btn-primary" data-act="resume">Retomar misión pendiente</button><button class="btn btn-secondary" data-act="startScenario">Repetir completo</button>`}
      ${ok?'':`<button class="btn btn-lav" data-act="homeTab" data-tab="practice">Volver al menú principal</button>`}
     </div>
-   </div></div>`,'results-screen');
+   </div></div>`);
   $('#results-title').focus({preventScroll:true});
 };
 
@@ -739,8 +743,8 @@ SCREENS.flash=()=>{
      <button class="roundbtn star-btn ${isSaved(w.m)?'on':''}" data-act="save" data-m="${encodeURIComponent(w.m)}" data-es="${esc(w.es)}" data-re="flash" aria-label="Guardar">${I('star')}</button>
      <button class="roundbtn" data-act="fcMove" data-d="1" aria-label="Siguiente">${I('chev')}</button>
    </div>
-   <div class="btn-stack mt4"><button class="btn btn-secondary" data-act="go" data-to="quiz">Practicar en el mini quiz</button><button class="btn btn-ghost" data-act="go" data-to="ficha">Ir al escenario</button></div>
-  </div>`,'flash-screen');
+   <div class="btn-stack mt8"><button class="btn btn-secondary" data-act="go" data-to="quiz">Practicar en el mini quiz</button><button class="btn btn-ghost" data-act="go" data-to="ficha">Ir al escenario</button></div>
+  </div>`);
 };
 let QZ=null;
 function newQuiz(){ const pool=VOCAB.filter(v=>v.cat!=='Frases'); const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
