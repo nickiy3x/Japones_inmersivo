@@ -1,0 +1,19 @@
+{
+  "name": "mesa-japonesa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "wanakana": "^5.3.1",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": { "vite": "^7.2.0" }
+}

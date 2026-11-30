@@ -1,0 +1,221 @@
+:root {
+  font-family: "DM Sans", "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
+  color: #35251e;
+  background: #fbf4eb;
+  font-synthesis: none;
+  --ink: #35251e;
+  --muted: #71594d;
+  --line: #ebd9c8;
+  --paper: #fffaf4;
+  --accent: #9e432f;
+  --accent-dark: #833525;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 0, #f6e3d2, transparent 44rem);
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 3px; }
+
+.room { width: min(100%, 51rem); margin: auto; padding: 22px 16px 32px; }
+.journey {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 13px 2px 12px;
+  margin: 0;
+  list-style: none;
+  border-radius: 18px;
+  background: #fff9f1bb;
+  border: 1px solid #e9d5c2;
+}
+.journey li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: clamp(.63rem, 2.55vw, .79rem);
+  font-weight: 600;
+}
+.journey li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: calc(50% + 18px);
+  width: calc(100% - 36px);
+  height: 1px;
+  background: #dfc4af;
+}
+.step-dot {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ead6c5;
+  background: #f9efe4;
+  border-radius: 50%;
+  font-size: .75rem;
+}
+.journey li[aria-current] { color: var(--accent-dark); font-weight: 750; }
+.journey li[aria-current] .step-dot { background: var(--accent); border-color: var(--accent); color: #fffaf4; }
+.journey .complete .step-dot { color: var(--accent-dark); background: #f3dbcd; }
+.journey .complete::after { background: #c48970 !important; }
+
+.heading { margin: 20px 0 17px; }
+.heading h1 {
+  margin: 0;
+  font: 500 clamp(2rem, 7vw, 3.5rem)/1.03 "Baskervville", Georgia, serif;
+  letter-spacing: -.045em;
+}
+.heading p { margin: 7px 0 0; color: var(--muted); font-size: .94rem; }
+
+.scene {
+  overflow: hidden;
+  border-radius: 22px;
+  height: clamp(175px, 45vw, 287px);
+  background: #b86e49;
+  box-shadow: 0 9px 24px #72351e19;
+}
+.scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 54% 43%; }
+
+.chat {
+  margin-top: 15px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: 0 14px 36px #7041260b;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 15px;
+  justify-content: space-between;
+  padding: 11px 13px;
+  border-bottom: 1px solid #efdfd1;
+  font-size: .79rem;
+}
+.status { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-weight: 650; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #a97437; }
+.status.ready::before { background: #55774b; }
+.status.closed::before { background: var(--accent); }
+.options { display: flex; flex-wrap: wrap; gap: 6px; }
+.options label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 7px;
+  border: 1px solid #ecdaca;
+  border-radius: 20px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.options label:has(input:checked) { background: #f7e2d7; color: var(--accent-dark); }
+.options input { margin: 0; accent-color: var(--accent); }
+.restart {
+  padding: 4px 8px;
+  border: 1px solid #e8cdbb;
+  border-radius: 20px;
+  background: #fff7ed;
+  color: var(--accent-dark);
+}
+.restart:hover { background: #f7e2d7; }
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: clamp(230px, 40dvh, 390px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 13px;
+}
+.waiter-row { display: flex; gap: 9px; align-items: flex-start; }
+.avatar {
+  flex: 0 0 36px;
+  height: 36px;
+  border: 1px solid #e8c1aa;
+  border-radius: 50%;
+  background: #ba7754 url('/restaurante-tokio.png') 62% 33% / 420% auto no-repeat;
+}
+.bubble { max-width: 89%; padding: 9px 13px; overflow-wrap: anywhere; }
+.bubble h2, dt { color: var(--accent-dark); font-size: .74rem; margin: 0 0 3px; font-weight: 750; }
+.bubble p, .bubble dl, dd { margin: 0; white-space: pre-wrap; }
+.bubble dl:not(:empty) { margin-top: 8px; }
+.bubble dt:not(:first-child) { margin-top: 6px; }
+.bubble dd { font-size: .91rem; }
+.user { align-self: flex-end; background: #f8e3d7; border-radius: 16px 5px 16px 16px; }
+.waiter {
+  background: #f7eadc;
+  border: 1px solid #efd9c4;
+  border-radius: 5px 16px 16px 16px;
+}
+.waiter > p:first-of-type { font-size: clamp(1rem, 3.8vw, 1.21rem); font-weight: 650; }
+.bubble .support { margin-top: 4px; color: var(--muted); font-size: .87rem; }
+.waiting { color: var(--muted); font-size: .86rem; margin: 0 0 0 45px; }
+
+.language-help { margin-top: 9px; border-top: 1px solid #e2bca9; padding-top: 8px; font-size: .84rem; }
+.language-help strong { color: var(--accent-dark); }
+.mission {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin: 0 13px;
+  padding: 9px 11px;
+  color: #583c29;
+  border: 1px solid #efdbc0;
+  border-radius: 12px;
+  background: #fcf0dc;
+}
+.mission-icon {
+  flex: 0 0 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-dark);
+  background: #f3dec1;
+  border-radius: 8px;
+}
+.mission h2 { margin: 0; font-size: .83rem; }
+.mission p { margin: 2px 0 0; font-size: .82rem; }
+
+.notice { color: var(--accent-dark); margin: 10px 13px 0; font-size: .86rem; }
+.composer { padding: 11px 13px 13px; }
+.composer label { display: block; font-size: .84rem; font-weight: 750; margin-bottom: 5px; }
+.entry { display: flex; gap: 7px; }
+.entry input {
+  min-width: 0;
+  flex: 1;
+  padding: 9px 10px;
+  border: 1px solid #e1c8b4;
+  border-radius: 11px;
+  color: var(--ink);
+  background: #fffdf8;
+  font-size: 1rem;
+}
+.entry input::placeholder { color: #796156; }
+.entry button {
+  border: 0;
+  background: var(--accent);
+  color: #fffaf4;
+  border-radius: 11px;
+  padding: 9px 11px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.entry button:hover:not(:disabled) { background: var(--accent-dark); }
+.entry button:disabled { background: #f0dacc; color: #745344; }
+.entry button span { margin-left: 3px; }
+.practice-note { font-size: .75rem; color: var(--muted); margin: 6px 0 0; overflow-wrap: anywhere; }
+
+@media (min-width: 640px) {
+  .room { padding: 25px 25px 36px; }
+  .heading { margin-top: 21px; }
+  .toolbar, .messages, .composer { padding-inline: 18px; }
+  .mission, .notice { margin-inline: 18px; }
+  .avatar { flex-basis: 42px; height: 42px; }
+}
