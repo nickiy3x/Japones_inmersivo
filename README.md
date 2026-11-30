@@ -1,6 +1,20 @@
 # Japonés en contexto
 
-Prototipo web para practicar japonés. El escenario principal es **Tu primer pedido en Tokio**, en Maruya Shokudō. La conversación se simula en el navegador y el progreso se guarda en el almacenamiento local del navegador.
+Prototipo web para practicar japonés. El escenario principal es **Tu primer pedido en Tokio**, en Maruya Shokudō. El modo Escribir del restaurante usa Deepgram. El progreso se guarda en el navegador.
+
+## Probar el chat escrito del restaurante
+
+Requiere Node.js 24. En la raíz del proyecto, crea un archivo privado `.env` con `DEEPGRAM_API_KEY=tu_clave`. Luego ejecuta:
+
+```powershell
+node --env-file-if-exists=.env server/index.mjs
+```
+
+Abre `http://127.0.0.1:3000/`, entra al restaurante en modo **Escribir** y prueba `ひとりです`, `kitsune udon o kudasai` y `hai`. Para completar las misiones intermedias, pide antes la carta con `メニューをください` y pregunta `きつねうどんに何が入っていますか`. Si el servidor devuelve un error, el campo conserva el texto y puedes pulsar **Enviar** otra vez.
+
+El servidor descarta el audio de Deepgram y usa sus cuatro campos de texto para mostrar el diálogo y las ayudas de lectura. El modo Hablar del restaurante y el chat libre mantienen su funcionamiento actual. Cada turno escrito abre una conexión de Deepgram, carga el historial reciente y se cierra después de la respuesta o al salir del restaurante. El servidor acepta hasta 1.000 caracteres por mensaje, cuatro turnos simultáneos y 30 por minuto.
+
+Ejecuta `node verify-deepgram.mjs` para probar la integración con respuestas de prueba, o `node --env-file-if-exists=.env verify-deepgram.mjs --live` para hacer tres turnos reales con Deepgram.
 
 ## Probar en Windows
 
@@ -12,7 +26,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
-Streamlit muestra la dirección local. Para abrir el prototipo directamente, también puedes abrir `index.html` en el navegador. El notebook `Japonés en contexto.ipynb` incluye una exportación HTML autónoma y los pasos de publicación.
+Streamlit muestra la dirección local. Para usar Escribir desde Streamlit, configura `RESTAURANT_TEXT_API_URL` con la URL del backend Node que termina en `/api/restaurant/text`. El notebook `Japonés en contexto.ipynb` incluye una exportación HTML y los pasos de publicación.
 
 ## Subir a GitHub
 
@@ -34,11 +48,11 @@ Conserva `src/` en la raíz. Para Streamlit, puedes subir `3.Escenarios/`, `4. i
 
 1. Inicia sesión en [Streamlit Community Cloud](https://share.streamlit.io/) y conecta la cuenta de GitHub que tiene acceso al repositorio.
 2. Pulsa **Create app** y selecciona el repositorio `TU_USUARIO/japones-en-contexto`, la rama `main` y el archivo principal `streamlit_app.py`.
-3. Usa Python 3.12 y pulsa **Deploy**. Esta versión funciona sin claves de API.
+3. Usa Python 3.12 y pulsa **Deploy**. Para el modo Escribir, despliega también el backend Node con HTTPS, configura allí `DEEPGRAM_API_KEY` y `APP_ORIGIN` con el origen exacto de tu app de Streamlit. En Streamlit configura `RESTAURANT_TEXT_API_URL` con la URL pública HTTPS del endpoint. La clave de Deepgram solo va en el backend Node.
 4. Abre el enlace generado en un celular. Comprueba el registro de invitado, los íconos de navegación, la carta de Maruya, la conversación y el cierre del escenario. Recarga la misma URL y comprueba que se conserva el progreso.
 
 [Guía oficial de despliegue](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 
 Si el despliegue indica que falta el CSS, ejecuta `git ls-tree -r --name-only HEAD -- src/styles.css` en el repositorio conectado. Debe devolver exactamente `src/styles.css`. Si la salida está vacía, añade ese archivo, haz el commit y sube la rama que usa Streamlit. El empaquetador obtiene la ruta desde `index.html` y distingue mayúsculas y minúsculas también en Windows.
 
-El progreso del archivo local y el de la URL publicada se guardan por separado, porque el navegador usa un almacenamiento por origen. Para una futura versión con API, guarda las credenciales en los secretos del servicio.
+El progreso del servidor local y el de la URL publicada se guardan por separado, porque el navegador usa un almacenamiento por origen.

@@ -8,7 +8,7 @@ vm.runInContext(`const localStorage={getItem:k=>store.get(k),setItem:(k,v)=>stor
 vm.runInContext(`
 (async()=>{
   let S=newSession();
-  const turn=(text,channel='text')=>conversation.sendTurn({text,channel,scenario:'restaurant',session:S});
+  const turn=(text,channel='voice')=>conversation.sendTurn({text,channel,scenario:'restaurant',session:S});
   await turn('konnichiwa, hitori desu');
   await turn('menyuu o kudasai');
   const sushi=await turn('sushi o kudasai');
