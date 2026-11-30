@@ -1,4 +1,4 @@
-"""Serve Japonés en contexto from Streamlit Community Cloud."""
+"""Serve Moshi from Streamlit Community Cloud."""
 
 from html import escape
 from os import getenv
@@ -7,7 +7,7 @@ import streamlit as st
 
 from web_bundle import build_html
 
-st.set_page_config(page_title="Japonés en contexto", page_icon="🍜", layout="wide")
+st.set_page_config(page_title="Moshi", page_icon="💬", layout="wide")
 st.html("""
 <style>
   .stMainBlockContainer { padding: 0 !important; }
@@ -23,4 +23,4 @@ if endpoint := getenv("RESTAURANT_TEXT_API_URL"):
         f'<meta name="restaurant-text-api" content="{escape(endpoint, quote=True)}">\n</head>',
         1,
     )
-st.iframe(html, height=800, alt="Japonés en contexto")
+st.iframe(html, height=800, alt="Moshi")
