@@ -1,9 +1,8 @@
-import { createReadStream, readFileSync } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
 import { deepgramTurn } from './deepgram.mjs';
 import { restaurantContext, applyRestaurantAction, appendResponse } from './restaurant-rules.mjs';
 
@@ -132,22 +131,9 @@ export function createApp({ key, allowedOrigin, turn = deepgramTurn } = {}) {
   });
 }
 
-function deepgramKey() {
-  const configured = process.env.DEEPGRAM_API_KEY?.trim();
-  if (configured) return configured;
-  for (const name of ['.env', 'REFERENCIAS_ CHAT DEEPGRAM/.env']) {
-    try {
-      const key = parseEnv(readFileSync(resolve(root, name), 'utf8')).DEEPGRAM_API_KEY?.trim();
-      if (key) return key;
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-  }
-}
-
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 3000);
   const host = process.env.HOST || '127.0.0.1';
-  createApp({ key: deepgramKey(), allowedOrigin: process.env.APP_ORIGIN })
+  createApp({ key: process.env.DEEPGRAM_API_KEY?.trim(), allowedOrigin: process.env.APP_ORIGIN })
     .listen(port, host, () => console.log(`Japonés inmersivo en http://${host}:${port}`));
 }
