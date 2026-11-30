@@ -51,57 +51,82 @@ function detectDish(n){
 function stripDishes(n){let s=n;MENU.forEach(d=>d.keys.slice().sort((a,b)=>b.length-a.length).forEach(k=>s=s.split(k).join('·')));return s;}
 function detectIng(n){
   const s=stripDishes(n);
+  const named=s.replace(/^·(?:には|に)?/,'').match(/^([^·]+?)(?:が|は|も)はい(?:っ|り)/);
+  if(named) return ING_ORDER.find(id=>ING[id].keys.includes(named[1]))||null;
   for(const id of ING_ORDER) for(const k of ING[id].keys) if(s.includes(k)) return id;
   return null;
 }
-function people(n){
+function ingredientIntent(raw,n=norm(raw)){
+  if(/意味|いみ|なんといいますか|\b(?:significa|se dice|se pronuncia)\b/i.test(raw)) return null;
+  const spanish=raw.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  if(/はいっていない|はいってない|はいっていません|(?:が|は|も)はいらない|ぬき|なし(?:で|の|を|は)|あれるぎ|\b(?:sin|alergi\w*\s+a|intoleran\w*\s+a|no\s+(?:puedo comer|como|lleva|contiene))\s+[\p{L}]/u.test(n+' '+spanish)){
+    return 'restriction';
+  }
+  if(/はいって|はいりますか|つか(?:って|いますか)|ふくまれ|ふくんで|げんざいりょう|ざいりょう|\b(?:lleva|contiene|ingredientes|hech[oa]\s+de)\b/u.test(n+' '+spanish)||
+     /\btiene\s+(?!(?:(?:una?|la|el)\s+)?(?:mesa|carta|menu|cambio|tiempo|cuenta)\b)[\p{L}]+/u.test(spanish)){
+    return 'question';
+  }
+  return null;
+}
+function people(n,raw=''){
+  const spanishNumbers=['una','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez'];
+  const spanish=raw.normalize('NFKC').toLowerCase();
+  const count=spanish.match(/\b(?:somos|venimos|mesa\s+para)\s+(\d{1,2}|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)(?=\s*(?:personas\b|[,.;!?¿]|$))/);
+  if(count&&!/\bno\s+(?:somos|venimos)\b/.test(spanish)){
+    if(/^[1-9][0-9]?$/.test(count[1])) return Number(count[1]);
+    return count[1].startsWith('un')?1:spanishNumbers.indexOf(count[1])+1;
+  }
+  if(isSpanish(raw)) return 0;
+  const numeric=n.match(/^([1-9][0-9]?)(?:にん|めい|です|$)/);
+  if(numeric) return Number(numeric[1]);
+  if(/よにん|よんにん|よんめい/.test(n)) return 4;
   if(/ひとり|いちめい|おひとり|^1|one|uno/.test(n)) return 1;
   if(/ふたり|にめい|^2/.test(n)) return 2;
   if(/さんにん|^3/.test(n)) return 3;
   return 0;
 }
+function seatParty(p){
+  if(p===1) return W.seat1;
+  if(p===2) return W.seat2;
+  const number=p===3?'三名様{さんめいさま}':p===4?'四名様{よんめいさま}':`${p}名様{めいさま}`;
+  return {m:`${number}|ですね。|こちらへ|どうぞ。`,es:`${p} personas, ¿verdad? Por aquí, por favor.`};
+}
 const mk=(m,es,exp)=>({m,es,exp});
 
 function activeMission(S){
-  if(S.sub==='bill'&&S.done.M2&&S.done.M3) return 'M5';
-  for(const m of MISSIONS){ if(!S.done[m.id]) { if(m.id==='M5'&&!S.done.M4) continue; return m.id; } }
-  return 'M5';
+  if(S.sub==='confirm'&&S.pendDish&&!S.done.M4) return 'M4';
+  if((S.sub==='served'||S.sub==='bill')&&!S.done.M5) return 'M5';
+  if(S.done.M1&&S.done.M3&&!S.done.M4) return 'M4';
+  return MISSIONS.find(m=>!S.done[m.id])?.id||'M5';
 }
 function hintCtx(S){
-  if(S.sub==='entry') return 'm1';
-  if(S.sub==='confirm') return 'confirm';
-  if(S.sub==='bill') return !S.done.M2?'m2':!S.done.M3?'m3':'bill';
-  if(S.sub==='served') return S.done.M3?'m5':'m3';
-  if(!S.done.M2) return 'm2';
-  if(!S.done.M3) return 'm3';
-  return 'm4';
+  const mission=activeMission(S);
+  if(mission==='M1'&&S.done.M2) return 'entryWithMenu';
+  if(mission==='M4'&&S.sub==='confirm') return 'confirm';
+  if(mission==='M5'&&S.sub==='bill') return 'bill';
+  return mission.toLowerCase();
 }
 function hintFor(S){
   const ctx=hintCtx(S);
   const d=S.selDish||S.pendDish||MENU[1];
   const dIng=S.selDish||MENU[2];
+  const sampleIng=ING[dIng.ing.find(id=>["tamanegi","negi","tofu","jagaimo","anko","shoyu"].includes(id))]||ING[dIng.ing[0]];
   const H={
     m1:{l1:'Te pregunta cuántas personas son. Dile que vienes solo/a.',kw:[{m:'一人{ひとり}',es:'una persona'},{m:'です',es:'es / soy'}],ph:{m:'一人{ひとり}|です。',es:'Vengo solo/a.'}},
     m2:{l1:'Ya tienes mesa. Pide la carta al mesero.',kw:[{m:'メニュー',es:'menú, carta'},{m:'を',es:'marca lo que pides'},{m:'ください',es:'por favor, deme'}],ph:{m:'メニュー|を|ください。',es:'La carta, por favor.'}},
-    m3:{l1:`Pregunta si un plato lleva algún ingrediente. Por ejemplo, si el ${dIng.es.split(' (')[0]} lleva huevo.`,kw:[{m:'卵{たまご}',es:'huevo'},{m:'入{はい}って|います',es:'lleva, contiene'},{m:'か',es:'¿…? (pregunta)'}],ph:{m:`${dIng.m}|に|卵{たまご}|が|入{はい}って|います|か。`,es:`¿El ${dIng.es.split(' (')[0]} lleva huevo?`}},
+    m3:{l1:`Pregunta si un plato lleva algún ingrediente. Por ejemplo, si el ${dIng.es.split(' (')[0]} lleva ${sampleIng.es}. Puedes preguntar por cualquier ingrediente.`,kw:[sampleIng,{m:'入{はい}って|います',es:'lleva, contiene'},{m:'か',es:'¿…? (pregunta)'}],ph:{m:`${dIng.m}|に|${sampleIng.m}|が|入{はい}って|います|か。`,es:`¿El ${dIng.es.split(' (')[0]} lleva ${sampleIng.es}?`}},
     m4:{l1:'Elige un plato de la carta y pídelo.',kw:[{m:d.m,es:d.es},{m:'を',es:'marca lo que pides'},{m:'おねがいします',es:'por favor'}],ph:{m:`${d.m}|を|おねがいします。`,es:`Un ${d.es}, por favor.`}},
     confirm:{l1:'El mesero repite tu pedido para confirmarlo. Dile que sí.',kw:[{m:'はい',es:'sí'},{m:'おねがいします',es:'por favor'}],ph:{m:'はい、|おねがいします。',es:'Sí, por favor.'}},
     m5:{l1:'Ya terminaste de comer. Llama al mesero y pide la cuenta.',kw:[{m:'お会計{かいけい}',es:'la cuenta'},{m:'おねがいします',es:'por favor'}],ph:{m:'お会計{かいけい}|を|おねがいします。',es:'La cuenta, por favor.'}},
     bill:{l1:'Te dijo el precio. Da las gracias por la comida y despídete.',kw:[{m:'ごちそうさま',es:'gracias por la comida'},{m:'でした',es:'(pasado cortés)'}],ph:{m:'ごちそうさま|でした。',es:'Gracias por la comida.'}},
   };
+  H.entryWithMenu={...H.m1,l1:'Ya tienes la carta. Solo falta decirle a Nakamura cuántas personas vienen. Si vienes solo/a, dile «hitori desu».'};
   return Object.assign({ctx},H[ctx]);
 }
 function blankLine(S){
   const ctx=hintCtx(S);
-  return {m1:W.alone,m2:W.menuBlank,m3:W.anyQ,m4:W.reco,confirm:S.pendDish?confirmLine(S.pendDish,S.pendQty):W.order,m5:W.anythingElse,bill:priceLine(S.ordered,S.orderedQty)}[ctx];
+  return {m1:W.alone,entryWithMenu:W.alone,m2:W.menuBlank,m3:W.anyQ,m4:W.reco,confirm:S.pendDish?confirmLine(S.pendDish,S.pendQty):W.order,m5:W.anythingElse,bill:priceLine(S.ordered,S.orderedQty)}[ctx];
 }
-const SOFIA_INTRO={
-  M1:'Saluda si quieres y di cuántas personas son. A いらっしゃいませ no se responde.',
-  M2:'¡Ya tienes mesa! Ahora pide la carta.',
-  M3:'Toca un plato de la carta y pregunta si lleva algún ingrediente, por ejemplo huevo.',
-  M4:'Elige un plato y pídelo. Cuando el mesero lo repita, confírmalo con はい.',
-  M5:'Cuando termines, pide la cuenta y despídete.',
-};
 
 function explainSpanish(raw,S){
   const low=raw.toLowerCase();
@@ -123,6 +148,19 @@ function processTurn(raw,S){
   if(S.ended) return null;
   S.turns++;
   const n=norm(raw);
+  const spanish=raw.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  const party=!S.done.M1?people(n,raw):0;
+  const ingredient=ingredientIntent(raw,n);
+  const spanishMenu=/\b(?:menu|carta)\b/.test(spanish)&&!ingredient&&
+    /\b(?:ver|trae|traiga|pedir|deme|por favor)\b/.test(spanish)&&! /\b(?:significa|se dice|se pronuncia)\b/.test(spanish);
+  const spanishOrder=/^(?:por favor[,\s]+)?(?:deme|sirvame|me trae|me sirve|traigame)\s+/.test(spanish.trim());
+  const spanishBill=/\b(?:cuenta|factura)\b/.test(spanish);
+  const spanishYes=/^\s*(?:si|claro|correcto|confirmo|de acuerdo)[.!?\s]*$/.test(spanish);
+  const spanishThanks=/\b(?:gracias|adios|hasta luego)\b/.test(spanish);
+  const aliases=[[/\b(?:ramen)\b/,'shoyu_ramen'],[/\budon\b/,'kitsune_udon'],[/\boyakodon\b/,'oyakodon'],[/\bcurr[yi]\b/,'curry'],[/\b(?:daifuku|mochi)\b/,'daifuku'],[/\bte verde\b/,'ocha'],[/\bagua\b/,'mizu']];
+  const alias=aliases.find(([pattern])=>pattern.test(spanish));
+  const dish=detectDish(n)||(alias&&MENU.find(item=>item.id===alias[1]));
+  const orderRequest=(spanishOrder||/ください|おねがい|もらえますか/.test(n))&&dish;
   const out={user_analysis:{understood_as:'',intent:'unknown',missions_detected:[],bonus_detected:[],dish_id:null,off_topic:false},
     tutor:{has_error:false,corrected:null,explanation_es:null},replies:[],sofia:[],events:[],end_scene:false};
   const A=out.user_analysis;
@@ -139,7 +177,7 @@ function processTurn(raw,S){
   if(/もういちど|もいちど|repite|otra vez/.test(n+raw.toLowerCase())){ A.intent='repeat'; say(S.lastW); A.understood_as='Pide que repita'; return out; }
   const off=OFFMENU.find(o=>n.includes(o[0])) || (/\bsushi\b/i.test(raw)?OFFMENU[0]:null);
   if(off&&['entry','seated','confirm'].includes(S.sub)&&(!isSpanish(raw)||/\b(quiero|pedir|quisiera|deme)\b/i.test(raw))){ A.intent='off_menu'; A.understood_as=`Pide ${off[2]}, que no está en el menú`; say(join({m:`すみません、|${off[1]}|は|ありません。`,es:`Lo siento, no tenemos ${off[2]}.`},W.reco)); out.sofia.push('Maruya Shokudō es un comedor de barrio: no sirve sushi ni pizza. Mira la carta.'); return out; }
-  if(isSpanish(raw)){
+  if(isSpanish(raw)&&!party&&!ingredient&&!spanishMenu&&!orderRequest&&!spanishBill&&!spanishYes&&!spanishThanks){
     A.intent='spanish_help'; A.understood_as='Escribe en español / pide explicación';
     out.tutor.explanation_es=explainSpanish(raw,S); out.sofia.push(out.tutor.explanation_es);
     S.pendingQuestion ||= S.sub==='confirm' ? confirmLine(S.pendDish,S.pendQty) : S.lastW;
@@ -148,15 +186,15 @@ function processTurn(raw,S){
 
   const pendingQuestion=S.pendingQuestion;
   S.pendingQuestion=null;
-  const dish=detectDish(n), kore=/これ|それ/.test(n)&&S.selDish;
-  const ingId=detectIng(n), ing=ingId&&ING[ingId];
+  const kore=/これ|それ/.test(n)&&S.selDish;
+  const ingId=isSpanish(raw)?null:detectIng(n), ing=ingId&&ING[ingId];
   const what=/なにが(はい|ある)|なにがはい|なにを?つかって/.test(n);
   const askIng=/はいって|はいってますか|はいっていますか|ありますか|あるか|ある$/.test(n);
   const greet=/こんにち|すみません|すいません|こんばん|おはよ/.test(n);
-  const thanks=/ありがと|どうも/.test(n), gochi=/ごちそうさま/.test(n), itadaki=/いただきます/.test(n);
-  const yes=/^(はい|ええ|うん|そうです|おねがい|それで|いいです)/.test(n), no=/^(いいえ|いや|ちがい)/.test(n);
-  const menu=/めにゅ|めぬ|おしながき|なにがありますか/.test(n);
-  const bill=/かいけい|おあいそ|ちぇっく|check|かんじょう/.test(n);
+  const thanks=spanishThanks||/ありがと|どうも/.test(n), gochi=/ごちそうさま/.test(n), itadaki=/いただきます/.test(n);
+  const yes=spanishYes||/^(はい|ええ|うん|そうです|おねがい|それで|いいです)/.test(n), no=/^(いいえ|いや|ちがい)/.test(n);
+  const menu=spanishMenu||/(?:めにゅ(?:う)?|めぬ|おしながき)(?:を|は)?(?:ください|おねがい|もらえますか|ありますか)|なにがありますか/.test(n);
+  const bill=spanishBill||/かいけい|おあいそ|ちぇっく|check|かんじょう/.test(n);
   const reco=/すすめ/.test(n);
   const polite=/ください|おねがい/.test(n), hasWo=/を/.test(n);
   const qty=/ふたつ|2つ|にこ/.test(n)?2:1;
@@ -165,18 +203,27 @@ function processTurn(raw,S){
     correct(mk('ありがとう|ございます。','Muchas gracias.','Escribe «arigatou gozaimasu». La u final de masu casi no se oye, pero se escribe.'));
   }
 
+  if(menu){
+      A.intent='ask_menu'; A.understood_as='Pide la carta';
+      if(!spanishMenu&&!hasWo&&polite) correct(mk('メニュー|を|ください。','La carta, por favor.','Usa を (o) para marcar lo que pides: cosa + を + ください.'));
+      else if(!spanishMenu&&!polite&&!/ありますか|ある|もらえますか/.test(n)) correct(mk('メニュー|を|ください。','La carta, por favor.','Decir solo «メニュー» se entiende; añade をください para pedirla con cortesía.'));
+      doneM('M2'); expr('メニュー|を|ください。','La carta, por favor.'); say(S.sub==='entry'?join(W.menu,W.greetAgain):W.menu); out.events.push({type:'openMenu',delay:900}); return out;
+  }
+
   /* --- Entrada --- */
-  if(S.sub==='entry'){
-    const p=people(n);
+  if(party||(S.sub==='entry'&&!ingredient&&!orderRequest)){
+    const p=party;
     if(p){
       A.intent='party_size'; A.understood_as=`Viene ${p===1?'solo/a':p+' personas'}`;
-      if(p===1&&!/です/.test(n)) correct(mk('一人{ひとり}|です。','Vengo solo/a.','Añade です al final: la respuesta suena completa y cortés.'));
+      if(p===1&&!isSpanish(raw)&&!/です/.test(n)) correct(mk('一人{ひとり}|です。','Vengo solo/a.','Añade です al final: la respuesta suena completa y cortés.'));
       if(greet) S.greeted=true;
-      doneM('M1'); expr('一人{ひとり}|です。','Vengo solo/a.');
-      say(p===3?{m:'三名様{さんめいさま}|ですね。|こちらへ|どうぞ。',es:'Tres personas, ¿verdad? Por aquí, por favor.'}:p===2?W.seat2:W.seat1);
-      out.events.push({type:'scene',scene:'mesa',delay:1600});
-      out.followup={line:W.water,delay:2400};
-      S.sub='seated';
+      doneM('M1'); if(p===1) expr('一人{ひとり}|です。','Vengo solo/a.');
+      say(seatParty(p));
+      if(S.sub==='entry'){
+        out.events.push({type:'scene',scene:'mesa',delay:1600});
+        out.followup={line:W.water,delay:2400};
+        S.sub='seated';
+      }
       return out;
     }
     if(greet){ S.greeted=true; A.intent='greet'; A.understood_as='Saluda / llama al personal'; say(W.greetAgain); return out; }
@@ -184,11 +231,22 @@ function processTurn(raw,S){
   }
 
   /* --- Bonus y preguntas comunes en mesa --- */
-  if(reco){ bonus('B1'); A.intent='ask_recommendation'; A.understood_as='Pide una recomendación'; say(W.reco); expr('おすすめ|は|何{なん}|ですか。','¿Qué me recomienda?'); return out; }
+  if(reco&&!ingredient){ bonus('B1'); A.intent='ask_recommendation'; A.understood_as='Pide una recomendación'; say(W.reco); expr('おすすめ|は|何{なん}|ですか。','¿Qué me recomienda?'); return out; }
 
 
   /* --- Pregunta por ingredientes (M3) --- */
-  const ingQuestion = what || (ing && !bill && !(S.sub==='confirm'&&yes) && (askIng||kore||!dish||!polite));
+  if(!bill&&(ingredient==='restriction'||(!orderRequest&&ingredient==='question'&&!what&&!ing))){
+    A.intent=ingredient==='restriction'?'ingredient_restriction':'ask_ingredient_unlisted';
+    A.understood_as=ingredient==='restriction'?'Consulta opciones sin determinados ingredientes':'Consulta un ingrediente o la composición de un plato';
+    const target=dish||S.selDish;
+    if(target) { S.selDish=target; A.dish_id=target.id; }
+    if(reco||/recomiend|recomendac/i.test(raw)) bonus('B1');
+    doneM('M3');
+    S.awaitWhich=null;
+    say({m:'材料{ざいりょう}|を|確認{かくにん}|します。',es:'Voy a comprobar los ingredientes.'});
+    return out;
+  }
+  const ingQuestion = what || (ing && !bill && !(S.sub==='confirm'&&yes) && (askIng||!!kore&&!!ingredient));
   if(ingQuestion){
     let d=dish||S.selDish||null;
     A.intent='ask_ingredient';
@@ -210,18 +268,12 @@ function processTurn(raw,S){
     const line=id==='what'?ingWhat(d):(d.ing.includes(id)?ingYes(d,ING[id]):ingNo(d,ING[id])); doneM('M3'); say(line); A.understood_as=`Aclara que pregunta por el ${d.es}`; return out; }
 
   /* --- Mesa: menú y pedido --- */
-  if(menu && S.sub!=='entry'){
-      A.intent='ask_menu'; A.understood_as='Pide la carta';
-      if(!hasWo&&polite) correct(mk('メニュー|を|ください。','La carta, por favor.','Usa を (o) para marcar lo que pides: cosa + を + ください.'));
-      else if(!polite&&!/ありますか|ある/.test(n)) correct(mk('メニュー|を|ください。','La carta, por favor.','Decir solo «メニュー» se entiende; añade をください para pedirla con cortesía.'));
-      doneM('M2'); expr('メニュー|を|ください。','La carta, por favor.'); say(W.menu); out.events.push({type:'openMenu',delay:900}); return out;
-  }
-  if(S.sub==='seated'){
-    if(dish){
+  if(S.sub==='seated'||(S.sub==='entry'&&orderRequest)){
+    if(dish&&orderRequest){
       if(!dish.food){ A.intent='ask_drink'; A.understood_as=`Pide ${dish.es}`; say(freeLine(dish)); out.sofia.push(NOTES.water); return out; }
       A.intent='order'; A.understood_as=`Quiere pedir ${dish.es}`;
-      if(polite&&!hasWo) correct(mk(`${dish.m}|を|ください。`,`Un ${dish.es}, por favor.`,'Usa を (o) entre el plato y ください: plato + を + ください.'));
-      else if(!polite) correct(mk(`${dish.m}|を|おねがいします。`,`Un ${dish.es}, por favor.`,'Añade をおねがいします para pedir con cortesía.'));
+      if(!spanishOrder&&polite&&!hasWo) correct(mk(`${dish.m}|を|ください。`,`Un ${dish.es}, por favor.`,'Usa を (o) entre el plato y ください: plato + を + ください.'));
+      else if(!spanishOrder&&!polite) correct(mk(`${dish.m}|を|おねがいします。`,`Un ${dish.es}, por favor.`,'Añade をおねがいします para pedir con cortesía.'));
       S.pendDish=dish; S.pendQty=qty; S.sub='confirm'; say(confirmLine(dish,qty)); return out;
     }
     if(bill){ A.intent='ask_bill_early'; A.understood_as='Pide la cuenta antes de pedir'; say(W.notYet); out.sofia.push('Primero haz tu pedido; la cuenta llega después de comer.'); return out; }
@@ -257,7 +309,7 @@ function processTurn(raw,S){
       expr('お会計{かいけい}|を|おねがいします。','La cuenta, por favor.');
       S.sub='bill';
       out.events.push({type:'timecut',jp:'食後{しょくご}',es:'Después de comer',scene:'cuenta',delay:300});
-      if((thanks||gochi)&&MISSIONS.slice(0,4).every(m=>S.done[m.id])){ if(gochi) bonus('B3'); doneM('M5'); say(join(priceLine(S.ordered,S.orderedQty),W.bye)); out.end_scene=true; S.ended=true; out.events.push({type:'end',delay:5200}); return out; }
+      if(thanks||gochi){ if(gochi) bonus('B3'); doneM('M5'); say(join(priceLine(S.ordered,S.orderedQty),W.bye)); out.end_scene=true; S.ended=true; out.events.push({type:'end',delay:5200}); return out; }
       out.followup={line:priceLine(S.ordered,S.orderedQty),delay:2600}; S.lastW=priceLine(S.ordered,S.orderedQty); return out;
     }
     if(gochi){ bonus('B3'); A.intent='gochisousama'; A.understood_as='Dice ごちそうさまでした al terminar'; expr('ごちそうさま|でした。','Gracias por la comida.'); say(W.thanks); out.sofia.push('¡Muy bien dicho! Ahora pide la cuenta para despedirte.'); return out; }
@@ -270,7 +322,6 @@ function processTurn(raw,S){
   /* --- Cuenta y despedida (M5) --- */
   if(S.sub==='bill'){
     if(thanks||gochi||/さようなら|しつれい|じゃあね|またね/.test(n)){
-      if(!MISSIONS.slice(0,4).every(m=>S.done[m.id])){ out.sofia.push('Aún quedan misiones. Revisa la barra superior y usa Pista para continuar.'); say(W.hai); return out; }
       A.intent='thanks_goodbye'; A.understood_as='Da las gracias y se despide';
       if(gochi){ bonus('B3'); expr('ごちそうさま|でした。','Gracias por la comida.'); }
       else if(thanks&&!/ございま/.test(n)) correct(mk('ありがとう|ございます。','Muchas gracias.','Con el personal usa la forma cortés ありがとうございます.'));

@@ -27,6 +27,13 @@ function recordPracticeDay(now=new Date()){
   G.lastDay=day;
   save();
 }
-function restoreSession(o){ const S=Object.assign(newSession(),o); ['selDish','pendDish','ordered'].forEach(k=>{ if(S[k]) S[k]=MENU.find(d=>d.id===S[k].id); }); S.t0=Date.now()-(o.elapsed||0); return S; }
+function restoreSession(o){
+  const S=Object.assign(newSession(),o);
+  for(const key of ['selDish','pendDish','ordered']){
+    if(S[key]) S[key]=MENU.find(d=>d.id===S[key].id);
+  }
+  S.t0=Date.now()-(o.elapsed||0);
+  return S;
+}
 const sceneFor=S=>({entry:'mostrador',seated:'mesa',confirm:'mesa',served:'servido',bill:'cuenta'})[S.sub]||'mesa';
 function snapshot(S){ const o=Object.assign({},S); o.elapsed=Date.now()-S.t0; return JSON.parse(JSON.stringify(o)); }

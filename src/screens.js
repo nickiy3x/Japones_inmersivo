@@ -11,13 +11,35 @@ function applyLayers(){ document.body.classList.toggle('hide-furi',!G.user.layer
 function hdr(title='',back=true,right=''){ return `<div class="hdr">${back?`<button class="iconbtn" data-act="back" aria-label="Atrás">${I('back')}</button>`:'<span style="width:44px"></span>'}<div class="ttl">${title}</div>${right}</div>`; }
 function lineHTML(l,o={}){
   const L=G.user.layers;
-  return `<div class="ja">${jaHTML(l.m)}</div>${L.ro||o.ro?`<div class="ro">${romajiOf(l.m)}</div>`:''}${(L.es||o.showEs)&&l.es?`<div class="es">${esc(l.es)}</div>`:(o.esHint&&l.es?'<div class="es-hint">Toca para ver en español</div>':'')}`;
+  const showEs=o.showEs??L.es;
+  if(l.remote||l.kana) return `<div class="ja">${o.words?waiterWords(l.m):esc(l.m)}</div>${l.kana?`<div class="agent-kana jp">${esc(l.kana)}</div>`:''}${l.romaji&&(L.ro||o.ro)?`<div class="ro">${esc(l.romaji)}</div>`:''}${l.es&&showEs?`<div class="es">${esc(l.es)}</div>`:(l.es&&o.esHint?'<div class="es-hint">Toca para ver en español</div>':'')}`;
+  return `<div class="ja">${jaHTML(l.m)}</div>${L.ro||o.ro?`<div class="ro">${romajiOf(l.m)}</div>`:''}${showEs&&l.es?`<div class="es">${esc(l.es)}</div>`:(o.esHint&&l.es?'<div class="es-hint">Toca para ver en español</div>':'')}`;
+}
+const jaSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'word'}):null;
+function waiterWords(text){
+  const words=jaSegmenter?[...jaSegmenter.segment(text)]:text.split(/([、。？！\s]+)/).filter(Boolean)
+    .map(segment=>({segment,isWordLike:/[ぁ-ヿ一-鿿]/u.test(segment)}));
+  return words.map(({segment,isWordLike})=>isWordLike?
+    `<button class="waiter-word" data-act="waiterWord" data-word="${encodeURIComponent(segment)}">${esc(segment)}</button>`:esc(segment)).join('');
 }
 const rubyOnly=m=>tokens(m).map(t=>t.replace(KANJI_RX,'<ruby>$1<rt>$2</rt></ruby>')).join('');
 const isSaved=m=>G.saved.some(w=>w.m===m);
 function toggleSave(m,es){ const i=G.saved.findIndex(w=>w.m===m); if(i>=0){G.saved.splice(i,1);toast('Quitada de tus palabras');} else {G.saved.push({m,es,d:Date.now()});toast('Guardada en tu diccionario');} save(); }
 
-function toDisplay(raw,live){ if(!(G.user.conv&&/[a-z]/i.test(raw)&&!isSpanish(raw))) return raw; const r=raw.toLowerCase().replace(/(\S)\s+o(?=\s|$)/g,'$1 wo').replace(/(\S)\s+wa(?=\s|$)/g,'$1 ha').replace(/,/g,'、').replace(/\?/g,'？').replace(/!/g,'！').replace(/\b(konnichi|konban)wa\b/g,'$1ha'); const ws=r.split(/\s+/); return raw.split(/\s+/).length&&r.split(/\s+/).map((w,i)=>{const orig=raw.split(/\s+/)[i]||'';return /^[A-Z]/.test(orig)?orig:romajiToKana(w,!live||i<ws.length-1);}).join(' ').replace(/\s+(?=[^A-Za-z])|(?<=[^A-Za-z])\s+/g,''); }
+function toDisplay(raw,live){
+  if(!G.user.conv||!/[a-z]/i.test(raw)||isSpanish(raw)) return raw;
+  const originalWords=raw.split(/\s+/);
+  const words=raw.toLowerCase()
+    .replace(/(\S)\s+o(?=\s|$)/g,'$1 wo')
+    .replace(/(\S)\s+wa(?=\s|$)/g,'$1 ha')
+    .replace(/,/g,'、').replace(/\?/g,'？').replace(/!/g,'！')
+    .replace(/\b(konnichi|konban)wa\b/g,'$1ha').split(/\s+/);
+  return words.map((word,index)=>{
+    const original=originalWords[index]||'';
+    if(CUR?.kind!=='act'&&/^[A-Z]/.test(original)) return original;
+    return romajiToKana(word,!live||index<words.length-1);
+  }).join(' ').replace(/\s+(?=[^A-Za-z])|(?<=[^A-Za-z])\s+/g,'');
+}
 
 /* ---------- Audio (texto a voz del navegador; el backend usará ElevenLabs) ---------- */
 let jaVoice=null,voiceWarned=false;
@@ -47,14 +69,16 @@ function back(){ const r=HIST.pop(); if(r) go(r.name,r,false); else go(G.registe
    ========================================================= */
 const SCREENS={};
 
+const moshiLogo=()=>`<span class="moshi-logo"><img src="${assetUrl('RECURSOS/4.%20iconos/moshi-logo.png')}" alt="Moshi"></span>`;
+
 SCREENS.splash=()=>{
   mount(`<div class="scroll">
     <div class="splash-art"><img src="${IMG.inicio}" alt="Ilustración de Japón al atardecer"></div>
-    <div class="pad" style="margin-top:-28px;position:relative">
-      <button class="play-pill" data-act="say" data-m="ようこそ！">${I('sound',{s:18})} Escuchar</button>
-      <div class="hello mt3">ようこそ！</div>
+    <div class="pad splash-intro">
+      <h1 class="moshi-brand-hero">${moshiLogo()}</h1>
       <div class="t-h2 mt2">Practica japonés en contexto</div>
       <p class="muted t-body mt2">Conversa con personajes en escenas cotidianas de Japón. Habla o escribe: te acompañamos con pistas y correcciones.</p>
+      <button class="play-pill mt3" data-act="say" data-m="ようこそ！" aria-label="Escuchar la bienvenida">${I('sound',{s:18})}<span class="jp" lang="ja">ようこそ！</span></button>
     </div></div>
     <div class="sticky-cta btn-stack">
       <button class="btn btn-primary" data-act="go" data-to="login">Empezar</button>
@@ -111,7 +135,8 @@ const TABS=[['lessons','cap','Lecciones'],['practice','chat','Práctica'],['dict
 SCREENS.home=(p)=>{
   const tab=p.tab||'practice';
   const body={lessons:tabLessons,practice:tabPractice,dict:tabDict,profile:tabProfile}[tab]();
-  mount(`<div class="scroll">${body}</div>
+  mount(`<div class="moshi-header">${moshiLogo()}</div>
+   <div class="scroll">${body}</div>
    <button class="fab" data-act="talk">${I('mic',{s:20})} Hablar <span class="jp">話す</span></button>
    <nav class="tabbar">${TABS.map(t=>`<button class="${t[0]===tab?'act':''}" ${t[0]===tab?'aria-current="page"':''} data-act="tab" data-tab="${t[0]}">${I(t[1])}${t[2]}</button>`).join('')}</nav>`,'with-tabbar');
   if(tab==='dict') bindDict();
@@ -218,8 +243,8 @@ SCREENS.activity=(p)=>{
   const resumed=p.resume&&G.resume;
   const S=resumed?restoreSession(G.resume):newSession();
   G.resume=snapshot(S); save();
-  const A=CUR={kind:'act',S,heard:null,bigPhrase:null,busy:false,hintLv:0,hintCtx:null,announced:new Set(),timers:[],recId:0,
-    dispose(){window.removeEventListener('resize',layoutStage);this.timers.forEach(clearTimeout);clearTimeout(this.idleT);try{this.rec&&this.rec.abort()}catch(e){}},
+  const A=CUR={kind:'act',S,heard:null,bigPhrase:null,busy:false,hintLv:0,hintCtx:null,announcedContext:null,timers:[],recId:0,
+    dispose(){this.textRequest?.abort();window.removeEventListener('resize',layoutStage);this.timers.forEach(clearTimeout);clearTimeout(this.idleT);try{this.rec&&this.rec.abort()}catch(e){}},
     later(fn,ms){const t=setTimeout(fn,ms);this.timers.push(t);return t;}};
   mount(`<div class="topbar"><button class="iconbtn" data-act="exitAct" aria-label="Salir">${I('close')}</button><div class="prog" id="prog"></div><button class="iconbtn solid" data-act="layers" aria-label="Capas de lectura"><span class="jp" style="font-weight:900;font-size:18px">文</span></button></div>
     <div class="stage" id="stage"><span class="cap chip dark" id="cap"></span><button class="iconbtn exp" data-act="viewer" aria-label="Ver escena completa">${I('expand',{s:20})}</button><div class="mhead" id="mhead"></div></div>
@@ -229,8 +254,8 @@ SCREENS.activity=(p)=>{
   window.addEventListener('resize',layoutStage);
   if(S.ended){ finishScenario(true); return; }
   if(resumed&&(S.sub!=='entry'||S.msgs.length)){
-    setScene(sceneFor(S),true); rerenderDialog(); renderMhead(); A.announced.add(activeMission(S));
-    pushMsg({t:'sofia',text:'¡Volviste! Seguimos donde quedaste.'});
+    setScene(sceneFor(S),true); rerenderDialog(); renderMhead();
+    announce();
     if(!G.user.tours?.restaurant&&lastWaiterIdx()>=0) startTour('restaurant');
   } else {
     A.busy=true;
@@ -239,7 +264,7 @@ SCREENS.activity=(p)=>{
     A.later(()=>{ setScene('mostrador'); renderMhead(); },1700);
     A.later(()=>{ waiterSay(W.greet); },2500);
     A.later(()=>{
-      announce('M1');
+      announce();
       A.busy=false;
       renderComposer();
       if(!G.user.tours?.restaurant) startTour('restaurant');
@@ -273,13 +298,13 @@ function setScene(name,instant){
   st.querySelector('.served-card')?.remove();
   if(name==='servido' && A.S.ordered){
     const d=A.S.ordered;
-    st.insertAdjacentHTML('beforeend',`<button class="served-card" data-act="hs" data-a="dish"><b>${plain(d.m)}</b><br>${d.es}</button>`);
+    st.insertAdjacentHTML('beforeend',`<button class="served-card" data-act="hs" data-a="${A.S.orderedItems?.length>1?'menu':'dish'}"><b>${A.S.orderedItems?.length>1?'Pedido servido':plain(d.m)}</b><br>${esc(A.S.orderedItems?.length?orderSummary(A.S.orderedItems):d.es)}</button>`);
   }
   $('#cap').innerHTML=`<span class="jp">${sc.cap}</span>`;
 }
 function sceneView(name,S){
   const view=SCENES[name];
-  return name==='servido' && S.ordered?.id!=='oyakodon' ? {...view,img:'mesa',cap:'お待たせしました · Plato servido'} : view;
+  return name==='servido' && (S.ordered?.id!=='oyakodon'||S.orderedItems?.length>1) ? {...view,img:'mesa',cap:'お待たせしました · Pedido servido'} : view;
 }
 function hotspotsHTML(name){ const S=CUR.S; return SCENES[name].hs.filter(h=>!h.need||S.done[h.need]).map(h=>`<button class="hs" style="left:${h.x}%;top:${h.y}%" data-act="hs" data-a="${h.act}" aria-label="${h.label}"><span>${h.label}</span></button>`).join(''); }
 function refreshHotspots(){ const ls=app.querySelectorAll('.stage-layer'); const inner=ls.length&&ls[ls.length-1].querySelector('.stage-inner'); if(!inner) return; inner.querySelectorAll('.hs').forEach(h=>h.remove()); inner.insertAdjacentHTML('beforeend',hotspotsHTML(CUR.S.scene)); }
@@ -297,6 +322,14 @@ function timecut(jp,es){ const st=$('#stage'); const d=document.createElement('d
 /* ----- Diálogo ----- */
 function msgHTML(x,i){
   const L=G.user.layers;
+  if(x.t==='waiter'&&CUR?.kind==='act'){
+    const showEs=x.showEs??L.es, waiting=waiterHelp.has(x);
+    return `<div class="msg waiter" data-message="${i}"><div class="mini-av w">${x.av||'中'}</div><div class="bub"><div class="who">中村さん · Mesero</div>
+      ${lineHTML(x,{showEs,words:true,ro:true})}
+      <div class="aud"><button data-act="play" data-i="${i}">${I('play',{s:14})} Repetir</button><button data-act="play" data-i="${i}" data-slow="1">${I('turtle',{s:16})} Lento</button>
+      <button data-act="waiterSpanish" data-i="${i}" aria-expanded="${!!(showEs&&x.es)}">${showEs&&x.es?'Ocultar español':'Ver en español'}</button>
+      ${x.remote&&!x.romaji?`<button data-act="waiterReading" data-i="${i}" ${waiting?'disabled':''}>${waiting?'Cargando romaji…':'Cargar romaji'}</button>`:''}</div></div></div>`;
+  }
   if(x.t==='waiter') return `<div class="msg waiter"><div class="mini-av w">${x.av||'中'}</div><div class="bub" data-act="toggleEs" data-i="${i}"><div class="who">${x.who||'中村さん · Mesero'}</div>${lineHTML(x,{showEs:x.showEs,esHint:!L.es&&!x.showEs&&i===lastWaiterIdx()})}<div class="aud"><button data-act="play" data-i="${i}">${I('play',{s:14})} Repetir</button><button data-act="play" data-i="${i}" data-slow="1">${I('turtle',{s:16})} Lento</button></div></div></div>`;
   if(x.t==='me'){ const hasKana=/[ぁ-んァ-ン]/.test(x.text)&&!/[一-鿿A-Za-z]/.test(x.text); return `<div class="msg me"><div class="bub" style="cursor:default"><div class="who" style="justify-content:flex-end">Tú</div><div class="ja">${esc(x.text)}</div>${L.ro&&hasKana?`<div class="ro">${esc(kanaToRomaji(x.text))}</div>`:''}</div></div>`; }
   if(x.t==='corr') return `<div class="corr"><div class="lbl">${I('sparkle',{s:14})} Mejor así</div>${lineHTML(x,{showEs:true})}<div class="aud"><button data-act="play" data-i="${i}">${I('play',{s:14})} Escuchar e imitar</button></div><details><summary>¿Por qué?</summary>${esc(x.exp)}</details></div>`;
@@ -315,39 +348,86 @@ function pushMsg(x){
 }
 function waiterSay(l, autoplay=G.user.autoplay){
   const S=CUR.S;
-  pushMsg({t:'waiter',m:l.m,es:l.es,who:'中村さん · Mesero',av:'中'});
-  S.lastW=l; if(autoplay) speak(l.m);
+  pushMsg({...l,t:'waiter',who:'中村さん · Mesero',av:'中'});
+  if(l.remote&&(!l.romaji||!l.es)&&!S.ended&&$('#dlg')) loadWaiterHelp(S.msgs.length-1,false);
+  S.lastW=l; if(autoplay) speak(l.kana||l.m);
+}
+
+const waiterHelp=new WeakMap();
+function refreshWaiterMessage(index){
+  const node=$(`[data-message="${index}"]`);
+  if(!node) return;
+  const container=document.createElement('div');
+  container.innerHTML=msgHTML(CUR.S.msgs[index],index);
+  node.replaceWith(container.firstElementChild);
+}
+async function loadWaiterHelp(index, showError){
+  const A=CUR, message=A?.S.msgs[index];
+  if(!message?.remote) return;
+  let pending=waiterHelp.get(message);
+  if(!pending){
+    pending=conversation.help(message.m).then(answer=>{
+      for(const key of ['kana','romaji','es']) if(!message[key]&&answer[key]) message[key]=answer[key];
+      if(CUR===A){ G.resume=snapshot(A.S); save(); }
+    }).finally(()=>{
+      waiterHelp.delete(message);
+      if(CUR===A) refreshWaiterMessage(index);
+    });
+    waiterHelp.set(message,pending);
+  }
+  refreshWaiterMessage(index);
+  try{ await pending; }
+  catch(error){ if(showError&&CUR===A) toast(error.message); }
 }
 function showTyping(){ const d=$('#dlg'); d.insertAdjacentHTML('beforeend',`<div class="typing"><span class="dots"><i></i><i></i><i></i></span> 中村さん está respondiendo…</div>`); d.scrollTop=d.scrollHeight; }
-function announce(id){ const A=CUR; if(A.announced.has(id)||A.S.ended) return; A.announced.add(id); pushMsg({t:'sofia',text:SOFIA_INTRO[id]}); renderMhead(); }
+function announce(expected){
+  const A=CUR;
+  if(A.S.ended) return;
+  const hint=hintFor(A.S);
+  if((expected&&expected!==hint.ctx)||A.announcedContext===hint.ctx) return;
+  A.announcedContext=hint.ctx;
+  pushMsg({t:'sofia',text:hint.l1});
+}
 
 /* ----- Turno del usuario ----- */
 async function sendAct(raw, channel='text'){
-  const A=CUR,S=A.S; raw=(raw||'').trim(); if(!raw||A.busy||S.ended) return;
+  const A=CUR,S=A.S; if(!raw?.trim()||A.busy||S.ended) return;
+  const written=channel==='text';
+  const controller=written?new AbortController():null;
+  A.textRequest=controller;
+  A.textError=null;
   resetIdle(); A.bigPhrase=null; A.heard=null; closeNudge();
   const display=toDisplay(raw);
-  const prevActive=activeMission(S);
-  pushMsg({t:'me',text:display});
-  A.busy=true; renderComposer(); showTyping();
+  const previousHint=hintCtx(S);
+  if(!written) pushMsg({t:'me',text:display});
+  A.busy=true; resetIdle(); renderComposer(); showTyping();
   let res;
   try{
-    res=await conversation.sendTurn({text:raw, channel, scenario:'restaurant', session:S});
-  }catch{
-    if(CUR===A){ A.busy=false; $('#dlg')?.querySelector('.typing')?.remove(); renderComposer(); toast('No se pudo enviar el turno.'); }
+    res=await conversation.sendTurn({text:raw, channel, scenario:'restaurant', session:S,signal:controller?.signal});
+  }catch(error){
+    if(CUR===A&&!controller?.signal.aborted){
+      A.busy=false; $('#dlg')?.querySelector('.typing')?.remove();
+      if(written){ A.draft=raw; A.textError=error.message||'No se pudo enviar el mensaje.'; }
+      renderComposer(); resetIdle();
+      if(!written) toast('No se pudo enviar el turno.');
+    }
     return;
+  }finally{
+    if(A.textRequest===controller) A.textRequest=null;
   }
   if(CUR!==A||!res) return;
+  if(written) pushMsg({t:'me',text:display,original:raw});
   A.last=res;
   if(res.tutor.has_error){ S.corr.push({m:res.tutor.corrected.m,es:res.tutor.corrected.es,exp:res.tutor.explanation_es,said:display}); pushMsg({t:'corr',m:res.tutor.corrected.m,es:res.tutor.corrected.es,exp:res.tutor.explanation_es}); }
   showTyping();
-  A.later(()=>{
+  const present=()=>{
     const combineVoiceReply=channel==='voice'&&res.followup&&res.replies.length;
     if(!combineVoiceReply) res.replies.forEach(line=>waiterSay(line, G.user.autoplay&&!res.end_scene));
     res.sofia.forEach(t=>pushMsg({t:'sofia',text:t}));
     if(res.end_scene){
       finishScenario(true);
       const farewell=res.replies.at(-1);
-      if(farewell&&G.user.autoplay) speak(farewell.m);
+      if(farewell&&G.user.autoplay) speak(farewell.kana||farewell.m);
       return;
     }
     let maxDelay=0;
@@ -356,7 +436,7 @@ async function sendAct(raw, channel='text'){
       if(ev.type==='mission'){ recordPracticeDay(); renderProg(ev.id); renderMhead(); refreshHotspots(); }
       if(ev.type==='bonus'){ toast('★ Bonus: '+BONUS.find(b=>b.id===ev.id).title); }
       if(ev.type==='scene') A.later(()=>{ setScene(ev.scene); renderMhead(); },dl);
-      if(ev.type==='openMenu') A.later(()=>{ openCarta(); },dl);
+      if(ev.type==='openMenu'){ if(written) openCarta(); else A.later(openCarta,dl); }
       if(ev.type==='timecut') A.later(()=>{ timecut(ev.jp,ev.es); A.later(()=>{ setScene(ev.scene); pushMsg({t:'sep',jp:ev.jp,es:ev.es}); },1000); },dl);
       if(ev.type==='slow') toast('Audio lento activado (0,7x)');
       if(ev.type==='nudge') pushMsg({t:'sofia',text:'¿Te quedaste en blanco? Te ayudo con una pista.',btn:['Ver pista','hint']});
@@ -367,11 +447,18 @@ async function sendAct(raw, channel='text'){
       maxDelay=Math.max(maxDelay,f.delay);
       A.later(()=>{ waiterSay(line); if(f.sofia) pushMsg({t:'sofia',text:f.sofia}); },f.delay);
     }
-    const now=activeMission(S);
-    if(now!==prevActive&&!S.ended) A.later(()=>announce(now),maxDelay+900);
-    A.later(()=>{ A.busy=false; renderComposer(); }, maxDelay+(res.events.some(e=>e.type==='timecut')?1050:0));
+    const nextHint=hintCtx(S);
+    if(nextHint!==previousHint&&!S.ended){
+      renderProg();
+      renderMhead();
+      if(written) announce(nextHint);
+      else A.later(()=>announce(nextHint),maxDelay+900);
+    }
+    A.later(()=>{ A.busy=false; renderComposer(); resetIdle(); }, maxDelay+(res.events.some(e=>e.type==='timecut')?1050:0));
     if(G.user.dev) console.log('[turno]',JSON.stringify(res,null,1));
-  },650+Math.random()*450);
+  };
+  if(written) present();
+  else A.later(present,650+Math.random()*450);
 }
 
 /* ----- Panel de respuesta ----- */
@@ -380,8 +467,10 @@ function renderComposer(){
   if(A.kind==='chat') return renderChatComposer();
   const voice=(A.guideMode||G.user.mode)==='voice', S=A.S;
   if(S.ended){ c.innerHTML=`<button class="btn btn-primary" data-act="finishNow">Ver resultados</button>`; return; }
-  let top='';
-  if(A.bigPhrase) top=`<div class="big-phrase"><div class="t-cap">Léela en voz alta</div>${lineHTML(A.bigPhrase,{showEs:true})}<div class="aud" style="justify-content:center"><button data-act="sayBig">${I('play',{s:14})} Escuchar</button></div></div>`;
+  const pending=S.pendingItems?.length?orderSummary(S.pendingItems):S.pendDish?.es;
+  let top=S.sub==='confirm'&&pending?`<p class="text-turn-error" role="status">Pedido por confirmar · ${esc(pending)}</p>`:'';
+  if(S.pendingIntent) top+='<p class="text-turn-error" role="status">Acción por verificar · responde para confirmar o corregir</p>';
+  if(A.bigPhrase) top+=`<div class="big-phrase"><div class="t-cap">Léela en voz alta</div>${lineHTML(A.bigPhrase,{showEs:true})}<div class="aud" style="justify-content:center"><button data-act="sayBig">${I('play',{s:14})} Escuchar</button></div></div>`;
   if(voice){
     c.innerHTML=(S.done.M2?'<button class="menu-shortcut" data-act="openCarta">Ver carta</button>':'')+top+`<div class="voice-row"><button class="roundbtn hint" data-act="hint" aria-label="Pista">${I('bulb')}<small>Pista</small></button>
       <div class="col" style="align-items:center;gap:10px"><button class="ptt" id="ptt" aria-label="Mantén para hablar" ${A.busy||A.transcribing?'disabled':''}>${I('mic',{s:34})}</button><div class="ptt-lbl" id="pttl" aria-live="polite">${A.transcribing?'Transcribiendo…':A.busy?'Esperando respuesta…':'MANTÉN PARA HABLAR'}</div></div>
@@ -389,9 +478,10 @@ function renderComposer(){
     bindPTT();
   } else {
     const keep=$('#ci')?.value||A.draft||'';
-    c.innerHTML=(S.done.M2?'<button class="menu-shortcut" data-act="openCarta">Ver carta</button>':'')+top+`<div id="kprev" class="t-sm" style="min-height:0;padding:0 6px 6px 64px;color:var(--ink-3)"></div>
+    const failure=A.textError?`<p class="text-turn-error" role="alert">${esc(A.textError)} Tu mensaje sigue en el campo. Pulsa Enviar para reintentar.</p>`:'';
+    c.innerHTML=(S.done.M2?'<button class="menu-shortcut" data-act="openCarta">Ver carta</button>':'')+top+failure+`<div id="kprev" class="t-sm" style="min-height:0;padding:0 6px 6px 64px;color:var(--ink-3)"></div>
      <div class="cmp-row"><button class="roundbtn hint" data-act="hint" aria-label="Pista">${I('bulb')}</button>
-     <form class="cmp-in" id="cf"><input id="ci" placeholder="Escribe en romaji, kana o japonés" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="send" type="submit" aria-label="Enviar">${I('send',{s:20})}</button></form>
+     <form class="cmp-in" id="cf"><input id="ci" ${A.busy?'readonly':''} maxlength="1000" placeholder="Escribe en romaji, kana o japonés" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="send" type="submit" aria-label="Enviar" ${A.busy?'disabled':''}>${I('send',{s:20})}</button></form>
      <button class="roundbtn" data-act="mode" data-m="voice" aria-label="Hablar">${I('mic')}</button></div>`;
     const ci=$('#ci'); ci.value=keep; A.draft='';
     bindInput(ci,v=>sendAct(v));
@@ -489,13 +579,18 @@ function openHint(){
 }
 
 /* ----- Carta del restaurante ----- */
+function orderSummary(items){
+  return items.map(({dishId,quantity})=>`${quantity} × ${MENU.find(item=>item.id===dishId)?.es||''}`).join(' · ');
+}
 function dishImg(d,big){ return d.img?`<img src="${IMG[d.img]}" alt="${plain(d.m)}">`:`<span style="color:rgba(45,31,43,.55)">${d.glyph}</span>`; }
 function dishStatus(S,d){
   if(!S) return '';
   const states = [];
   if(S.selDish?.id===d.id) states.push('En vista');
-  if(S.pendDish?.id===d.id) states.push('Pedido por confirmar');
-  if(S.ordered?.id===d.id) states.push('Confirmado');
+  const pending=S.pendingItems?.find(item=>item.dishId===d.id)?.quantity ?? (S.pendDish?.id===d.id?S.pendQty:0);
+  const ordered=S.orderedItems?.find(item=>item.dishId===d.id)?.quantity ?? (S.ordered?.id===d.id?S.orderedQty:0);
+  if(pending) states.push(`Por confirmar: ${pending}`);
+  if(ordered) states.push(`Confirmado: ${ordered}`);
   return states.length ? '<span class="order-state">'+states.join(' · ')+'</span>' : '';
 }
 function openCarta(){
@@ -527,7 +622,7 @@ function setDraft(m,es){
 }
 
 /* ----- Silencio: pista proactiva a los 20 s ----- */
-function resetIdle(){ const A=CUR; if(!A||A.kind!=='act') return; clearTimeout(A.idleT); if(!activeTour&&!A.recording&&!A.transcribing&&!A.S.ended) A.idleT=setTimeout(showNudge,20000); }
+function resetIdle(){ const A=CUR; if(!A||A.kind!=='act') return; clearTimeout(A.idleT); if(!activeTour&&!A.busy&&!A.recording&&!A.transcribing&&!A.S.ended&&!$('.ovl')) A.idleT=setTimeout(showNudge,20000); }
 function showNudge(){ const A=CUR; if(!A||A.kind!=='act'||A.S.ended||app.querySelector('.ovl')||A.busy) return resetIdle();
   const c=$('#cmp'); if(!c||c.querySelector('.sofia-nudge')) return;
   c.insertAdjacentHTML('beforeend',`<div class="sofia-nudge"><div class="mini-av"><img src="${IMG.sofia}" alt=""></div><span class="t">¿Quieres una pista?</span><button class="btn btn-sm btn-secondary" style="height:32px" data-act="hint">Sí</button><button class="iconbtn" style="width:32px;height:32px" data-act="closeNudge">${I('close',{s:16})}</button></div>`); }
@@ -709,7 +804,7 @@ SCREENS.guide=()=>{
 function sheet(title,body,id){
   closeSheet(true); const s=app.querySelector('.screen');
   s.insertAdjacentHTML('beforeend',`<div class="ovl" data-sheet="${id||''}" data-act="ovl"><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="grab"></div><div class="sheet-hd"><div class="t-h2">${title}</div><button class="iconbtn" data-act="closeSheet" aria-label="Cerrar">${I('close')}</button></div><div class="sheet-bd">${body}</div></div></div>`);
-  applyLayers();
+  applyLayers(); resetIdle();
 }
 function closeSheet(){ app.querySelectorAll('.ovl').forEach(o=>o.remove()); resetIdle(); }
 function modal(html){ closeSheet(); app.querySelector('.screen').insertAdjacentHTML('beforeend',`<div class="ovl center" data-act="ovl"><div class="modal">${html}</div></div>`); }
@@ -720,6 +815,18 @@ function wordSheet(t){
    <div class="card mt4">${mean?`<b>${esc(mean)}</b>`:'<span class="muted">Aún sin definición en el diccionario del prototipo.</span>'}</div>
    <div class="btn-stack mt4"><button class="btn ${isSaved(clean)?'btn-ghost':'btn-primary'}" data-act="save" data-m="${encodeURIComponent(clean)}" data-es="${esc(mean||'')}" data-re="sheet">${I('star',{s:20})} ${isSaved(clean)?'Guardada':'Guardar en mi diccionario'}</button></div>`;
   sheet('Desde el globo',body,'word'); speak(clean);
+}
+async function waiterWord(word,message){
+  const meaning=Object.hasOwn(DICT,word)?DICT[word]:null;
+  sheet('Significado',`<p class="ja">${esc(word)}</p><p data-word-definition>${meaning?esc(meaning):'Buscando el significado…'}</p>`,'waiter-word');
+  if(meaning) return;
+  const definition=$('[data-word-definition]');
+  try{
+    const answer=await conversation.help(message,word);
+    if(definition?.isConnected) definition.textContent=answer.es;
+  }catch(error){
+    if(definition?.isConnected) definition.textContent=error.message;
+  }
 }
 function layersSheet(){
   const u=G.user;
@@ -739,6 +846,18 @@ function layersSheet(){
    ACCIONES (delegación de eventos)
    ========================================================= */
 const ACT={
+  waiterSpanish:async a=>{
+    const index=Number(a.dataset.i), message=CUR?.S.msgs[index];
+    if(!message) return;
+    message.showEs=!(message.showEs??G.user.layers.es)||!message.es;
+    if(!message.es) await loadWaiterHelp(index,true);
+    else refreshWaiterMessage(index);
+  },
+  waiterReading:a=>loadWaiterHelp(Number(a.dataset.i),true),
+  waiterWord:a=>{
+    const message=CUR?.S.msgs[Number(a.closest('[data-message]')?.dataset.message)];
+    if(message) waiterWord(decodeURIComponent(a.dataset.word),message.m);
+  },
   practiceGuide:button=>startTour('practice',button),
   restaurantGuide:button=>startTour('restaurant',button),
   go:a=>go(a.dataset.to), back:()=>back(), toast:a=>toast(a.dataset.t),
@@ -757,7 +876,7 @@ const ACT={
   resume:()=>{ if(G.resume) go('activity',{resume:true}); else go('ficha'); },
   setMode:a=>{ G.user.mode=a.dataset.m; save(); a.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('act',b===a)); },
   mode:a=>{
-    if(!CUR||CUR.recording||CUR.transcribing) return;
+    if(!CUR||CUR.recording||CUR.transcribing||CUR.textRequest) return;
     const input=$('#ci');
     if(input&&CUR.kind==='act') CUR.draft=input.value;
     G.user.mode=a.dataset.m; save(); CUR.heard=null; renderComposer();
@@ -785,12 +904,12 @@ const ACT={
   sayBig:a=>speak(CUR.bigPhrase.m,false,a),
   draft:a=>setDraft(decodeURIComponent(a.dataset.m)),
   closeNudge:()=>{ closeNudge(); resetIdle(); },
-  play:a=>{ const x=CUR.S.msgs[+a.dataset.i]; if(x) speak(x.m,!!a.dataset.slow,a); },
+  play:a=>{ const x=CUR.S.msgs[+a.dataset.i]; if(x) speak(x.kana||x.m,!!a.dataset.slow,a); },
   toggleEs:(a,e)=>{ if(e.target.closest('button')) return; const x=CUR.S.msgs[+a.dataset.i]; if(!x) return; x.showEs=!x.showEs; const tmp=document.createElement('div'); tmp.innerHTML=msgHTML(x,+a.dataset.i); a.closest('.msg').replaceWith(tmp.firstElementChild); },
   openCarta:()=>openCarta(),
   dish:a=>openDish(a.dataset.id),
   hs:a=>{ const k=a.dataset.a, S=CUR.S; app.querySelector('.viewer')?.remove();
-    if(k==='repeat'){ const latest=S.msgs[lastWaiterIdx()]; if(latest) speak(latest.m); }
+    if(k==='repeat'){ const latest=S.msgs[lastWaiterIdx()]; if(latest) speak(latest.kana||latest.m); }
     if(k==='menu') openCarta();
     if(k==='dish'&&S.ordered) openDish(S.ordered.id);
     if(k==='note-water') pushMsg({t:'sofia',text:NOTES.water});
